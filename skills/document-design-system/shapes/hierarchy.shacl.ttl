@@ -128,7 +128,7 @@ ddsh:ContentRequiredShape a sh:NodeShape ;
         sh:select """
             SELECT $this ?kind WHERE {
                 $this dds:hasStructure/a/rdfs:subClassOf* ?kind .
-                FILTER (?kind IN (dds:Heading, dds:Paragraph, dds:ListItem, dds:TableCell))
+                FILTER (?kind IN (dds:Heading, dds:Paragraph, dds:ListItem, dds:TableCell, dds:CodeBlock))
                 FILTER NOT EXISTS { $this dds:hasContent ?c . }
             }
         """ ] .

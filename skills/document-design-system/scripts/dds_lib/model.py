@@ -11,7 +11,7 @@ from rdflib.namespace import RDF, RDFS, SKOS
 from .graph import CONFIG_DIR, DDS
 
 # Order matters: most specific first.
-KINDS = ["ListItem", "TableRow", "TableCell", "Section", "Heading", "Paragraph", "List", "Table"]
+KINDS = ["ListItem", "TableRow", "TableCell", "Section", "Heading", "Paragraph", "List", "Table", "CodeBlock"]
 CONTAINER_KINDS = {"Section", "List", "Table", "TableRow"}
 
 

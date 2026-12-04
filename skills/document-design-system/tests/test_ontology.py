@@ -7,9 +7,10 @@ from dds_lib.graph import DDS, load_data, load_shapes, load_tbox, validate_graph
 
 TOP = ["Document", "DesignSystem", "Component", "Structure", "Semantic", "Presentation", "PresentationBinding",
        # v0.3.0, approved by the user (DDS work-memory UD-01a1ee9790e7)
-       "DocumentFrame", "FrameRequirement", "SemanticBinding"]
+       "DocumentFrame", "FrameRequirement", "SemanticBinding", "Column", "TableKind", "ColumnUse", "ColumnLabel", "SectionKind", "Slot", "TableView"]  # v0.2 typed tables (user-approved)
 SUB = {
-    "Structure": ["Section", "Heading", "Paragraph", "List", "ListItem", "Table", "TableRow", "TableCell"],
+    "Structure": ["Section", "Heading", "Paragraph", "List", "ListItem", "Table", "TableRow", "TableCell",
+                  "CodeBlock"],  # CodeBlock v0.4.0 (user-approved)
     "Semantic": ["Requirement", "Policy", "Constraint", "Decision", "Evidence", "Assumption", "Description",
                  "Problem", "Goal", "Scope", "DecisionQuestion", "Criterion", "Alternative", "Claim",
                  "Counterargument", "Perspective", "Risk", "Rationale", "Critique", "UnresolvedIssue"],
@@ -69,13 +70,15 @@ def test_example_document_conforms():
 
 def test_ontology_version():
     g = load_tbox()
-    assert (URIRef("https://example.org/ontology/dds"), OWL.versionInfo, Literal("0.3.1")) in g
+    assert (URIRef("https://example.org/ontology/dds"), OWL.versionInfo, Literal("0.4.0")) in g
 
 
 # The v0.2.0 DesignSystem contract must not change (v0.3.0 adds DeliberationSystem instead).
 V02_DS = {
     "PlanningSystem": {
-        "supportsStructure": {"Section", "Heading", "Paragraph", "List", "ListItem", "Table", "TableRow", "TableCell"},
+        # CodeBlock added in v0.4.0 (user-approved: fenced code / Mermaid diagrams)
+        "supportsStructure": {"Section", "Heading", "Paragraph", "List", "ListItem", "Table", "TableRow", "TableCell",
+                              "CodeBlock"},
         "supportsSemantic": {"Requirement", "Policy", "Constraint", "Decision", "Evidence", "Assumption", "Description"},
         "supportsPresentation": {"Heading1", "Heading2", "Body", "Emphasis", "Callout"},
         "hasDefaultPresentation": {"PlanningSystem-Heading", "PlanningSystem-Paragraph"},

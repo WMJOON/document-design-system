@@ -130,6 +130,24 @@ class _Ctx:
         res = g.value(comp, DDS.resolution)
         if res is not None:
             m["res"] = self.compact(res, self.ns.resolution)
+        # typed tables (v0.2): keep kind / row subject / cell column / header overrides for round trip
+        tk = g.value(comp, DDS.tableKind)
+        if tk is not None:
+            m["kind"] = self.compact(tk, self.ns.design)
+            tv = g.value(comp, DDS.tableView)
+            if tv is not None:
+                m["view"] = self.compact(tv, self.ns.design)
+        sk = g.value(comp, DDS.sectionKind)
+        if sk is not None:
+            m["skind"] = self.compact(sk, self.ns.design)
+        if g.value(comp, DDS.fillsSlot) is not None:
+            m["slot"] = str(g.value(comp, DDS.fillsSlot))
+        if g.value(comp, DDS.about) is not None:
+            m["about"] = str(g.value(comp, DDS.about))
+        if g.value(comp, DDS.headerRow) is not None:
+            m["hdr"] = bool(g.value(comp, DDS.headerRow).toPython())
+        if g.value(comp, DDS.column) is not None:
+            m["col"] = str(g.value(comp, DDS.column))
         return m
 
     def target(self, iri) -> str:
@@ -193,6 +211,10 @@ def render(g: Graph, doc: URIRef, annotate: bool = True, style_path: Optional[Pa
             block(ann(m) + [f"{'#' * level} {_inline_encode(ctx.text(comp))}"])
         elif kind == "Paragraph":
             block(ann(m) + [ctx.text(comp)])
+        elif kind == "CodeBlock":
+            lang = g.value(comp, DDS.codeLanguage)
+            lang = str(lang) if lang is not None else ""
+            block(ann(m) + [f"```{lang}"] + ctx.text(comp).split("\n") + ["```"])
         elif kind == "List":
             items = children(g, comp)
             m["items"] = [ctx.meta(i, DEFAULT_ITEM_STRUCT["items"]) for i in items]
@@ -262,6 +284,20 @@ class _Builder:
         self.links(iri, m)
         if m.get("res"):
             g.add((iri, DDS.resolution, resolve(m["res"], ns.resolution, ns)))
+        if m.get("kind"):
+            g.add((iri, DDS.tableKind, resolve(m["kind"], ns.design, ns)))
+            if m.get("view"):
+                g.add((iri, DDS.tableView, resolve(m["view"], ns.design, ns)))
+        if m.get("skind"):
+            g.add((iri, DDS.sectionKind, resolve(m["skind"], ns.design, ns)))
+        if m.get("slot"):
+            g.add((iri, DDS.fillsSlot, Literal(m["slot"])))
+        if m.get("about"):
+            g.add((iri, DDS.about, URIRef(m["about"])))
+        if "hdr" in m:
+            g.add((iri, DDS.headerRow, Literal(bool(m["hdr"]))))
+        if m.get("col"):
+            g.add((iri, DDS.column, URIRef(m["col"])))
         owner = parent if parent is not None else self.doc
         n = self.order.get(owner, 0) + 1
         self.order[owner] = n
@@ -305,6 +341,8 @@ class _Builder:
         self.used.add(cand)
         return cand
 
+
+FENCE = re.compile(r"^```\s*([A-Za-z0-9_-]*)\s*$")  # opening fence of a CodeBlock
 
 def _read_block(lines: List[str], i: int, split_headings: bool = True) -> Tuple[List[str], int]:
     """Read lines up to a blank line / annotation. A heading line is always its own block
@@ -390,6 +428,19 @@ def parse(md: str, doc_id: Optional[str] = None, design_system: str = "PlanningS
                 sec = b.node(pending, parent(), "Section")
                 stack.append((sec, len(stack) + 1))
                 pending = None
+            continue
+        fm = FENCE.match(lines[i])
+        if fm:
+            j = i + 1
+            while j < len(lines) and not lines[j].startswith("```"):
+                j += 1
+            m = pending or {"id": b.gen("code")}
+            pending = None
+            node = b.node(m, parent(), "CodeBlock")
+            b.content(node, "\n".join(lines[i + 1:j]), m)
+            if fm.group(1):
+                b.g.add((node, DDS.codeLanguage, Literal(fm.group(1))))
+            i = j + 1
             continue
         m = pending
         pending = None

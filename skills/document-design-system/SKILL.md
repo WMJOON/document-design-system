@@ -66,6 +66,25 @@ high-stakes decision and they agree.
    ([references/validation-rules.md](references/validation-rules.md)).
 8. **Render:** `python3 scripts/render.py doc.ttl -o doc.md` (keep annotations if it may be parsed back).
 
+## 2a. Source TTL build and code blocks (v0.4.0)
+
+Write the document as source TTL and build Markdown in one step:
+
+```bash
+python3 scripts/build.py doc.ttl --extra glossary.ttl -o doc.md   # source TTL -> materialise -> SHACL -> Markdown
+```
+
+- Source form: `dds:children` (Document/Section), `dds:items` (List literals), `dds:rows` (Table rows or typed rows) are rdf:Lists; order = list order. build derives hasOrder, header rows and kinded-section headings.
+- Typed tables and sections: `ontology/table.ttl`, `instances/table-kinds.ttl` (Column, TableKind, TableView, SectionKind, Slot).
+- **CodeBlock** (`structure:CodeBlock`): a fenced block kept verbatim. `dds:hasContent` holds the text, optional `dds:codeLanguage` is the fence info string. A Mermaid diagram is a CodeBlock with `dds:codeLanguage "mermaid"`:
+
+```turtle
+c:flow a dds:Component ; dds:hasStructure structure:CodeBlock ; dds:codeLanguage "mermaid" ;
+    dds:hasContent "flowchart LR\n    A --> B"@ko .
+```
+
+Markdown parse turns any ``` fence into a CodeBlock (blank lines inside the fence are kept).
+
 ## 3. Evaluate (paths B, C, D)
 
 `python3 scripts/evaluate.py doc.ttl [--assessments a.ttl] [--json]` reports every criterion as

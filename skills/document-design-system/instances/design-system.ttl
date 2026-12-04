@@ -16,6 +16,7 @@ structure:ListItem  a dds:ListItem  ; skos:prefLabel "List item"@en .
 structure:Table     a dds:Table     ; skos:prefLabel "Table"@en .
 structure:TableRow  a dds:TableRow  ; skos:prefLabel "Table row"@en .
 structure:TableCell a dds:TableCell ; skos:prefLabel "Table cell"@en .
+structure:CodeBlock a dds:CodeBlock   ; skos:prefLabel "CodeBlock"@en .
 
 semantic:Requirement a dds:Requirement ; skos:prefLabel "Requirement"@en .
 semantic:Policy      a dds:Policy      ; skos:prefLabel "Policy"@en .
@@ -69,7 +70,7 @@ presentation:OpenIssue    a dds:Style ; skos:prefLabel "Open issue"@en ; dds:tok
 design:PlanningSystem a dds:DesignSystem ;
     skos:prefLabel "Planning Design System"@en ;
     dds:supportsStructure structure:Section , structure:Heading , structure:Paragraph ,
-        structure:List , structure:ListItem , structure:Table , structure:TableRow , structure:TableCell ;
+        structure:List , structure:ListItem , structure:Table , structure:TableRow , structure:TableCell , structure:CodeBlock ;
     dds:supportsSemantic semantic:Requirement , semantic:Policy , semantic:Constraint ,
         semantic:Decision , semantic:Evidence , semantic:Assumption , semantic:Description ;
     dds:supportsPresentation presentation:Heading1 , presentation:Heading2 , presentation:Body ,
@@ -97,7 +98,7 @@ design:MemoSystem-Paragraph a dds:PresentationBinding ;
 design:DeliberationSystem a dds:DesignSystem ;
     skos:prefLabel "Deliberation Design System"@en ;
     dds:supportsStructure structure:Section , structure:Heading , structure:Paragraph ,
-        structure:List , structure:ListItem , structure:Table , structure:TableRow , structure:TableCell ;
+        structure:List , structure:ListItem , structure:Table , structure:TableRow , structure:TableCell , structure:CodeBlock ;
     dds:supportsSemantic semantic:Requirement , semantic:Policy , semantic:Constraint ,
         semantic:Decision , semantic:Evidence , semantic:Assumption , semantic:Description ,
         semantic:Problem , semantic:Goal , semantic:Scope , semantic:DecisionQuestion , semantic:Criterion ,

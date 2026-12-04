@@ -22,4 +22,9 @@ dds:TableRow a owl:Class ; rdfs:subClassOf dds:Structure ;
 dds:TableCell a owl:Class ; rdfs:subClassOf dds:Structure ;
     rdfs:comment "One cell of a TableRow."@en .
 
-dds:Section owl:disjointWith dds:Heading, dds:Paragraph, dds:List, dds:ListItem, dds:Table, dds:TableRow, dds:TableCell .
+dds:CodeBlock a owl:Class ; rdfs:subClassOf dds:Structure ;
+    rdfs:comment "Fenced code block. hasContent holds the text as written; dds:codeLanguage (optional) is the fence info string, e.g. \"mermaid\" for a diagram."@en .
+dds:codeLanguage a owl:DatatypeProperty ; rdfs:domain dds:Component ; rdfs:range xsd:string ;
+    rdfs:comment "Language of a CodeBlock (fence info string), e.g. \"mermaid\", \"bash\"."@en .
+
+dds:Section owl:disjointWith dds:Heading, dds:Paragraph, dds:List, dds:ListItem, dds:Table, dds:TableRow, dds:TableCell, dds:CodeBlock .

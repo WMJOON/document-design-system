@@ -24,7 +24,8 @@ DEFAULT_BASE = "https://example.org/data/"
 DEFAULT_DESIGN_SYSTEMS = INSTANCES_DIR / "design-system.ttl"
 DEFAULT_FRAMES = INSTANCES_DIR / "frames.ttl"
 DEFAULT_CRITERIA = INSTANCES_DIR / "evaluation.ttl"
-DEFAULT_INSTANCES = [DEFAULT_DESIGN_SYSTEMS, DEFAULT_FRAMES, DEFAULT_CRITERIA]
+DEFAULT_TABLE_KINDS = INSTANCES_DIR / "table-kinds.ttl"
+DEFAULT_INSTANCES = [DEFAULT_DESIGN_SYSTEMS, DEFAULT_FRAMES, DEFAULT_CRITERIA, DEFAULT_TABLE_KINDS]
 
 
 class DataNS:
@@ -101,6 +102,8 @@ def merge(*graphs: Graph, with_defaults: bool = True, with_tbox: bool = True,
     """Merge in-memory graphs with TBox + default DesignSystems."""
     g = load_data([], with_defaults=with_defaults, with_tbox=with_tbox, ns=ns)
     for x in graphs:
+        for p, n in x.namespaces():  # keep prefixes so curies (e.g. k:Card) resolve
+            g.bind(p, n, override=False)
         for t in x:
             g.add(t)
     return g

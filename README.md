@@ -208,6 +208,9 @@ skills/document-design-system/
 
 ## Versions
 
+- **v0.4.0** — source-document build (`scripts/build.py`) and typed tables restored on main;
+  new `dds:CodeBlock` structure with optional `dds:codeLanguage` (a Mermaid diagram is a CodeBlock with
+  `codeLanguage "mermaid"`).
 - **v0.3.1** — SHACL-SPARQL constraints run on pyoxigraph (Core shapes stay on pyshacl); test suite
   about 8x faster. `DDS_SHACL_ENGINE=pyshacl` restores the previous engine.
 - **v0.3.0** — DocumentFrames, deliberation semantics and relations, provenance, depth / order rules,
