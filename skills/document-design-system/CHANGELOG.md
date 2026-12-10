@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- RBox split: `ontology/rbox.ttl` holds the axioms a reasoner uses to derive new edges (`rdfs:subPropertyOf`,
+  `owl:TransitiveProperty`); `relations.ttl` keeps declarations, domain / range, comments and the integrity
+  characteristics Functional / InverseFunctional (checked by SHACL).
+- Transitive super-properties (derived only, never asserted): `dds:hasDescendant` (⊒ `hasChild`), `dds:dependsOn`
+  (⊒ `basedOn`), `dds:elaboratedByTransitively` (⊒ `elaboratedBy`). Direct properties stay non-transitive (OWL 2 DL
+  simple-property rule). `supportedBy`, `counters`, `targets`, `relatesTo` are intentionally not transitive.
+- New SHACL-SPARQL rules (pyoxigraph, property paths, no inference): `PremiseCycleShape`, `TransitivePremiseOrderShape`,
+  `ElaborationCycleShape`, `TransitiveElaborationDepthShape`. With the current order / depth definitions a violating
+  chain always contains a violating direct edge; the new rules also name the indirectly affected component.
+
 ## 0.4.0
 
 - Restores the source-document build (`scripts/build.py`, `dds_lib/materialize.py`, `dds_lib/compose.py`) and typed

@@ -208,6 +208,10 @@ skills/document-design-system/
 
 ## Versions
 
+- **v0.5.0** — RBox split: `ontology/rbox.ttl` holds property axioms (sub-properties, transitivity) apart from
+  the class/property declarations. Transitive super-properties `dds:hasDescendant`, `dds:dependsOn`,
+  `dds:elaboratedByTransitively` (derived only); direct properties stay non-transitive. New SHACL-SPARQL rules for
+  premise / elaboration cycles and transitive order / depth (property paths, no inference).
 - **v0.4.0** — source-document build (`scripts/build.py`) and typed tables restored on main;
   new `dds:CodeBlock` structure with optional `dds:codeLanguage` (a Mermaid diagram is a CodeBlock with
   `codeLanguage "mermaid"`).

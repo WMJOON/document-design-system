@@ -43,6 +43,10 @@ with `inference="none"`. Without inference, `rdfs:range` cannot make a dangling
 | `ddsh:RelationTargetShape` | SPARQL | relation target in the same Document | |
 | `ddsh:ElaborationDepthShape` | SPARQL | `elaboratedBy` points into a sub-Section (depth) | move the detail under the overview's Section |
 | `ddsh:PremiseOrderShape` | SPARQL | `basedOn` premise precedes the dependent (order) | move the premise earlier |
+| `ddsh:PremiseCycleShape` | SPARQL | no `basedOn+` cycle | remove one `basedOn` link of the cycle |
+| `ddsh:TransitivePremiseOrderShape` | SPARQL | a premise reached through a `basedOn` chain (length ≥ 2) precedes the dependent | fix the out-of-order link in the chain (also reported by `PremiseOrderShape`) |
+| `ddsh:ElaborationCycleShape` | SPARQL | no `elaboratedBy+` cycle | remove the link that points back up |
+| `ddsh:TransitiveElaborationDepthShape` | SPARQL | an `elaboratedBy` chain (length ≥ 2) stays inside a sub-Section of the start's parent | fix the link that points up or sideways (also reported by `ElaborationDepthShape`) |
 | `ddsh:RevisionOrderShape` | SPARQL | `wasRevisionOf` follows the revised premise | |
 | `ddsh:CounterTargetShape` | SPARQL | Counterargument has `counters` | |
 | `ddsh:CritiqueShape` | SPARQL | Critique has `targets` and `resolution` | |

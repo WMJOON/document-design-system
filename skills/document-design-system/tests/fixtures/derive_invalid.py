@@ -39,3 +39,14 @@ mut("provenance-literal","prov:hadPrimarySource is a literal, not an IRI.",
     ("prov:hadPrimarySource <https://example.org/sources/pilot-survey> ;",'prov:hadPrimarySource "pilot survey" ;'))
 mut("relation-untyped-target","dds:supportedBy points to a node that is not a component.",
     ("dds:hasSemantic semantic:Claim ; dds:supportedBy c:evidence ;","dds:hasSemantic semantic:Claim ; dds:supportedBy c:missing-evidence ;"))
+# v0.4.x RBox chain rules. A violating chain always contains a violating direct edge (see
+# shapes/deliberation.shacl.ttl), so these fixtures also raise the direct shape; test_validation
+# checks each chain rule alone with the direct shapes deactivated.
+mut("premise-cycle","Criterion depends on the Decision that depends on it (basedOn cycle).",
+    ('dds:hasContent "판단 기준: 3개월','dds:basedOn c:decision ;\n    dds:hasContent "판단 기준: 3개월'))
+mut("premise-order-transitive","Criterion depends on the later criterion revision, so the Decision depends on it indirectly.",
+    ('dds:hasContent "판단 기준: 3개월','dds:basedOn c:criterion-rev ;\n    dds:hasContent "판단 기준: 3개월'))
+mut("elaboration-cycle","Decision elaborates back to the overview that elaborates it (elaboratedBy cycle).",
+    ('dds:hasContent "한 팀을 대상으로','dds:elaboratedBy c:overview ;\n    dds:hasContent "한 팀을 대상으로'))
+mut("elaboration-depth-transitive","Claim elaboratedBy points back up to a root paragraph, so the overview's chain leaves its sub-Section.",
+    ("dds:hasSemantic semantic:Claim ; dds:supportedBy c:evidence ;","dds:hasSemantic semantic:Claim ; dds:supportedBy c:evidence ; dds:elaboratedBy c:question ;"))

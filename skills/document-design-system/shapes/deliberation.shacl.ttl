@@ -164,6 +164,77 @@ ddsh:RevisionOrderShape a sh:NodeShape ;
             }
         """ ] .
 
+# ---------------------------------------------------------------- transitive chains (RBox, v0.4.x)
+# dds:dependsOn / dds:elaboratedByTransitively are the transitive closures declared in ontology/rbox.ttl.
+# Validation runs without inference, so these rules walk the chains with property paths (basedOn+,
+# elaboratedBy+). Chain rules look only at paths of length >= 2; direct edges stay with
+# PremiseOrderShape / ElaborationDepthShape. With the current "precedes" (document pre-order) and
+# depth definitions a violating chain always contains a violating direct edge, so these rules add
+# the indirectly affected component (the start of the chain) to the report.
+ddsh:PremiseCycleShape a sh:NodeShape ;
+    sh:targetClass dds:Component ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://example.org/ontology/dds/shapes> ;
+        sh:message "Cyclic premise dependency: {$this} depends on itself through dds:basedOn."@en ,
+                   "전제 의존 순환: {$this}가 dds:basedOn 사슬을 거쳐 자기 자신에 의존한다."@ko ;
+        sh:select """
+            SELECT $this WHERE { $this dds:basedOn+ $this . }
+        """ ] .
+
+ddsh:TransitivePremiseOrderShape a sh:NodeShape ;
+    sh:targetClass dds:Component ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://example.org/ontology/dds/shapes> ;
+        sh:message "Indirect premise {?value} (reached through a dds:basedOn chain) must come before the component that depends on it."@en ,
+                   "간접 전제 {?value}(dds:basedOn 사슬로 도달)는 이에 의존하는 컴포넌트보다 앞에 배치해야 한다."@ko ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this dds:basedOn/dds:basedOn+ ?value .
+                FILTER (?value != $this)
+                FILTER NOT EXISTS { ?value dds:hasChild+ $this . }
+                FILTER NOT EXISTS {
+                    ?pa dds:hasChild* ?value .
+                    ?xa dds:hasChild* $this .
+                    ?parent dds:hasChild|dds:hasComponent ?pa , ?xa .
+                    ?pa dds:hasOrder ?o1 . ?xa dds:hasOrder ?o2 .
+                    FILTER (?o1 < ?o2)
+                }
+            }
+        """ ] .
+
+ddsh:ElaborationCycleShape a sh:NodeShape ;
+    sh:targetClass dds:Component ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://example.org/ontology/dds/shapes> ;
+        sh:message "Cyclic elaboration: {$this} elaborates itself through dds:elaboratedBy."@en ,
+                   "상세화 순환: {$this}가 dds:elaboratedBy 사슬을 거쳐 자기 자신을 상세화한다."@ko ;
+        sh:select """
+            SELECT $this WHERE { $this dds:elaboratedBy+ $this . }
+        """ ] .
+
+ddsh:TransitiveElaborationDepthShape a sh:NodeShape ;
+    sh:targetClass dds:Component ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://example.org/ontology/dds/shapes> ;
+        sh:message "A dds:elaboratedBy chain must keep pointing down the hierarchy: {?value} is not inside a sub-Section next to this overview content."@en ,
+                   "dds:elaboratedBy 사슬도 계층 아래를 가리켜야 한다: {?value}가 이 개요 내용과 같은 부모 아래의 하위 Section 안에 있지 않다."@ko ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this dds:elaboratedBy/dds:elaboratedBy+ ?value .
+                FILTER (?value != $this)
+                FILTER NOT EXISTS {
+                    ?parent dds:hasChild|dds:hasComponent $this , ?sub .
+                    FILTER (?sub != $this)
+                    ?sub dds:hasStructure/a/rdfs:subClassOf* dds:Section .
+                    ?sub dds:hasChild+ ?value .
+                }
+            }
+        """ ] .
+
 ddsh:CounterTargetShape a sh:NodeShape ;
     sh:targetClass dds:Component ;
     sh:sparql [

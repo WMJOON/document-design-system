@@ -93,7 +93,17 @@ Bindings must reference supported structures and presentations (`ddsh:BindingSup
 | `prov:wasDerivedFrom` | Document → deliberation record; component → component | IRI |
 | `prov:hadPrimarySource` | Evidence → external source | IRI |
 
-All `dds:` relations are sub-properties of `dds:relatesTo`, stay inside one Document, and never
+Transitive closures (RBox, `ontology/rbox.ttl`): `hasChild ⊑ hasDescendant`, `basedOn ⊑ dependsOn`,
+`elaboratedBy ⊑ elaboratedByTransitively`, each `owl:TransitiveProperty`. The direct properties stay
+non-transitive (OWL 2 DL: `hasChild` is InverseFunctional, and a transitive property cannot be). The
+closures are derived only: never assert them; validation (no inference) walks `basedOn+` / `elaboratedBy+`
+to forbid cycles and keep order and depth along chains. `supportedBy`, `counters`, `targets`, `relatesTo`
+are not transitive (a ground's ground is not a direct ground; a counter to a counter supports the original;
+a critique of a critique reviews the critique; `relatesTo` only groups). `rbox.ttl` holds the axioms that
+derive new edges (hierarchy, transitivity); declarations, domain / range and the integrity characteristics
+Functional / InverseFunctional (checked by SHACL) stay in `relations.ttl`.
+
+All asserted `dds:` relations are sub-properties of `dds:relatesTo` (the closures are not), stay inside one Document, and never
 change the hierarchy (`hasChild` is still the only tree edge). Markdown annotations carry them as
 `"rel"`, `"prov"`, `"res"` keys and the document header carries `"frame"` and document `"prov"`.
 

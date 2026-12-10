@@ -63,21 +63,31 @@ dds:forSemantic a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain dds:
 dds:mappedPresentation a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain dds:SemanticBinding ; rdfs:range dds:Presentation .
 
 # Component -> Component semantic relations (do not change hierarchy; hasChild stays the only tree edge).
+# Property hierarchy and characteristics between properties (RBox) are in rbox.ttl.
 # Structure owns two properties: Section DEPTH = level of abstraction (a Section's leading content is the
 # overview of its sub-Sections) and sibling ORDER = logical progression. Relations below make the real
 # dependencies explicit; SHACL checks their direction, Semantic Evaluation checks their meaning.
 dds:relatesTo a owl:ObjectProperty ; rdfs:domain dds:Component ; rdfs:range dds:Component ;
     rdfs:comment "Abstract super-property of semantic relations between components of the same Document."@en .
-dds:elaboratedBy a owl:ObjectProperty ; rdfs:subPropertyOf dds:relatesTo ;
+dds:elaboratedBy a owl:ObjectProperty ;
     rdfs:comment "Overview content -> detail inside a deeper Section that elaborates it (progressive disclosure). Must point DOWN the hierarchy."@en .
-dds:supportedBy a owl:ObjectProperty ; rdfs:subPropertyOf dds:relatesTo ;
+dds:supportedBy a owl:ObjectProperty ;
     rdfs:comment "Claim / Decision / Alternative -> Evidence or Rationale that supports it. No order constraint: grounds may come later or deeper."@en .
-dds:basedOn a owl:ObjectProperty ; rdfs:subPropertyOf dds:relatesTo ;
+dds:basedOn a owl:ObjectProperty ;
     rdfs:comment "Premise dependency: component -> the concept, assumption, scope or criterion it presupposes. The premise must come EARLIER in document order. Revise a premise only explicitly (prov:wasRevisionOf)."@en .
-dds:counters a owl:ObjectProperty ; rdfs:subPropertyOf dds:relatesTo ;
+dds:counters a owl:ObjectProperty ;
     rdfs:comment "Counterargument -> the claim, alternative or decision it argues against."@en .
-dds:targets a owl:ObjectProperty ; rdfs:subPropertyOf dds:relatesTo ;
+dds:targets a owl:ObjectProperty ;
     rdfs:comment "Critique -> the component it reviews."@en .
+
+# Transitive super-properties (v0.4.x). Axioms (subPropertyOf, owl:TransitiveProperty) live in rbox.ttl.
+# Derived only: never assert them in documents; validation runs without inference and uses property paths.
+dds:hasDescendant a owl:ObjectProperty ; rdfs:domain dds:Component ; rdfs:range dds:Component ;
+    rdfs:comment "Derived: component -> any component below it in the hierarchy (closure of dds:hasChild)."@en .
+dds:dependsOn a owl:ObjectProperty ; rdfs:domain dds:Component ; rdfs:range dds:Component ;
+    rdfs:comment "Derived: component -> any premise it presupposes directly or through other premises (closure of dds:basedOn)."@en .
+dds:elaboratedByTransitively a owl:ObjectProperty ; rdfs:domain dds:Component ; rdfs:range dds:Component ;
+    rdfs:comment "Derived: overview content -> any detail reached through a chain of dds:elaboratedBy (closure of dds:elaboratedBy)."@en .
 
 dds:resolution a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain dds:Component ; rdfs:range skos:Concept ;
     rdfs:comment "Outcome of a Critique: a concept of the resolution scheme (accepted / rejected / deferred)."@en .

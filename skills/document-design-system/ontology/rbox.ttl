@@ -1,0 +1,42 @@
+@prefix dds: <https://example.org/ontology/dds#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# RBox: property hierarchy (rdfs:subPropertyOf) and transitivity (owl:TransitiveProperty), i.e. the
+# axioms a reasoner uses to derive NEW edges. Functional / InverseFunctional act as integrity
+# characteristics here (SHACL checks them, e.g. SingleParentShape) and stay next to the declaration,
+# domain / range and comments in relations.ttl.
+#
+# OWL 2 DL simple-property rule: a transitive (non-simple) property may not be Functional,
+# InverseFunctional, Irreflexive, Asymmetric or used in cardinality restrictions. So the direct
+# properties (hasChild is InverseFunctional) are NOT transitive; each gets a transitive
+# super-property instead. Sub-properties of a transitive property stay simple.
+# No-cycle rules are NOT expressed here (Irreflexive / Asymmetric on a transitive property breaks DL);
+# they are SHACL-SPARQL constraints run by pyoxigraph (shapes/deliberation.shacl.ttl, shapes/hierarchy.shacl.ttl).
+# Validation runs WITHOUT inference: shapes use property paths (dds:hasChild+, dds:basedOn+,
+# dds:elaboratedBy+), never the derived super-properties below. Do not assert them in documents.
+
+# ---------------------------------------------------------------- semantic relations (asserted)
+dds:elaboratedBy rdfs:subPropertyOf dds:relatesTo .
+dds:supportedBy  rdfs:subPropertyOf dds:relatesTo .
+dds:basedOn      rdfs:subPropertyOf dds:relatesTo .
+dds:counters     rdfs:subPropertyOf dds:relatesTo .
+dds:targets      rdfs:subPropertyOf dds:relatesTo .
+
+# ---------------------------------------------------------------- transitive closures (derived)
+# Not under dds:relatesTo: relatesTo groups the relations an author asserts; these are entailed.
+# hasDescendant is a structure edge, and relations never change the hierarchy.
+dds:hasDescendant a owl:TransitiveProperty .
+dds:hasChild rdfs:subPropertyOf dds:hasDescendant .
+
+dds:dependsOn a owl:TransitiveProperty .
+dds:basedOn rdfs:subPropertyOf dds:dependsOn .
+
+dds:elaboratedByTransitively a owl:TransitiveProperty .
+dds:elaboratedBy rdfs:subPropertyOf dds:elaboratedByTransitively .
+
+# ---------------------------------------------------------------- intentionally NOT transitive
+# dds:supportedBy  - the ground of a ground is not a direct ground of the claim; evidence must be linked directly.
+# dds:counters     - a counter to a counter tends to support the original, so chaining would invert the meaning.
+# dds:targets      - a critique of a critique reviews that critique, not the component the first one reviewed.
+# dds:relatesTo    - grouping super-property for queries only; "related to a related component" means nothing.

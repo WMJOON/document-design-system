@@ -21,7 +21,8 @@ OBJ_PROPS = ["usesDesignSystem", "hasComponent", "supportsStructure", "supportsS
              "hasPresentation", "hasChild",
              "usesFrame", "hasRequirement", "definesPresentationMapping", "compatibleDesignSystem",
              "requiredSemantic", "forSemantic", "mappedPresentation", "relatesTo", "elaboratedBy",
-             "supportedBy", "basedOn", "counters", "targets", "resolution"]
+             "supportedBy", "basedOn", "counters", "targets", "resolution",
+             "hasDescendant", "dependsOn", "elaboratedByTransitively"]  # v0.4.x RBox closures
 DATA_PROPS = ["hasOrder", "hasContent", "ordered", "token", "requiresTraceability", "frameQuestion", "minOccurs"]
 
 
@@ -70,7 +71,7 @@ def test_example_document_conforms():
 
 def test_ontology_version():
     g = load_tbox()
-    assert (URIRef("https://example.org/ontology/dds"), OWL.versionInfo, Literal("0.4.0")) in g
+    assert (URIRef("https://example.org/ontology/dds"), OWL.versionInfo, Literal("0.5.0")) in g
 
 
 # The v0.2.0 DesignSystem contract must not change (v0.3.0 adds DeliberationSystem instead).
@@ -118,3 +119,48 @@ def test_overview_is_not_a_semantic_type():
     g = load_tbox()
     for name in ("Summary", "Overview"):
         assert (DDS[name], RDF.type, OWL.Class) not in g
+
+
+# v0.4.x RBox: direct property -> transitive super-property
+TRANSITIVE = {"hasChild": "hasDescendant", "basedOn": "dependsOn", "elaboratedBy": "elaboratedByTransitively"}
+NOT_TRANSITIVE = ["hasChild", "basedOn", "elaboratedBy", "supportedBy", "counters", "targets", "relatesTo"]
+
+
+def test_rbox_transitive_closures():
+    g = load_tbox()
+    for direct, closure in TRANSITIVE.items():
+        assert (DDS[closure], RDF.type, OWL.TransitiveProperty) in g, closure
+        assert (DDS[direct], RDFS.subPropertyOf, DDS[closure]) in g, direct
+    for p in NOT_TRANSITIVE:
+        assert (DDS[p], RDF.type, OWL.TransitiveProperty) not in g, p
+    for rel in ("elaboratedBy", "supportedBy", "basedOn", "counters", "targets"):
+        assert (DDS[rel], RDFS.subPropertyOf, DDS.relatesTo) in g, rel
+
+
+def test_rbox_respects_owl2_dl_simple_property_rule():
+    """A transitive property must not be Functional / InverseFunctional / Irreflexive / Asymmetric."""
+    g = load_tbox()
+    banned = {OWL.FunctionalProperty, OWL.InverseFunctionalProperty, OWL.IrreflexiveProperty, OWL.AsymmetricProperty}
+    for p in g.subjects(RDF.type, OWL.TransitiveProperty):
+        # p and its super-properties are non-simple (sub-properties of p stay simple)
+        for sup in g.transitive_objects(p, RDFS.subPropertyOf):
+            assert not (set(g.objects(sup, RDF.type)) & banned), sup
+
+
+def test_rbox_split():
+    """Hierarchy + transitivity live in rbox.ttl; declarations, domain/range, comments, (Inverse)Functional in relations.ttl."""
+    rel = Graph().parse(SKILL / "ontology" / "relations.ttl")
+    rbox = Graph().parse(SKILL / "ontology" / "rbox.ttl")
+    assert not list(rel.triples((None, RDFS.subPropertyOf, None)))
+    assert not list(rel.triples((None, RDF.type, OWL.TransitiveProperty)))
+    assert {p for _, p, _ in rbox} == {RDFS.subPropertyOf, RDF.type}
+    assert set(rbox.objects(None, RDF.type)) == {OWL.TransitiveProperty}
+
+
+def test_shapes_do_not_use_derived_properties():
+    """Validation has no inference: shapes must walk chains with property paths, not the closures."""
+    import re
+    for f in sorted((SKILL / "shapes").glob("*.ttl")):
+        code = "\n".join(l for l in f.read_text(encoding="utf-8").splitlines() if not l.lstrip().startswith("#"))
+        for closure in TRANSITIVE.values():
+            assert not re.search(rf"dds:{closure}\b", code), (f.name, closure)

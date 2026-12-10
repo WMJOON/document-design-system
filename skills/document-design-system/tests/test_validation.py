@@ -65,6 +65,12 @@ EXPECT = {
     "ai-assessment-without-model": ({"ddsh:AIAssessmentShape"}, set()),
     "coverage-without-scope": ({"ddsh:CoverageScopeShape"}, set()),
     "critique-without-target": ({"ddsh:CritiqueShape"}, set()),
+    # v0.4.x RBox chain rules: a violating chain always contains a violating direct edge
+    "premise-cycle": ({"ddsh:PremiseCycleShape"}, {"ddsh:PremiseOrderShape", "ddsh:TransitivePremiseOrderShape"}),
+    "premise-order-transitive": ({"ddsh:TransitivePremiseOrderShape"}, {"ddsh:PremiseOrderShape"}),
+    "elaboration-cycle": ({"ddsh:ElaborationCycleShape"},
+                          {"ddsh:ElaborationDepthShape", "ddsh:TransitiveElaborationDepthShape"}),
+    "elaboration-depth-transitive": ({"ddsh:TransitiveElaborationDepthShape"}, {"ddsh:ElaborationDepthShape"}),
 }
 
 
@@ -208,3 +214,55 @@ def test_every_v03_shape_has_an_invalid_fixture():
     names = {"ddsh:" + str(s)[len(str(DDSH)):] for s in shapes if str(s).startswith(str(DDSH))}
     covered = set().union(*(req for req, _ in EXPECT.values()))
     assert names - covered == set()
+
+
+# chain fixture -> shapes it must raise once the direct and other chain shapes are switched off
+CHAIN_ALONE = {
+    "premise-cycle": {"ddsh:PremiseCycleShape"},
+    "premise-order-transitive": {"ddsh:TransitivePremiseOrderShape"},
+    "elaboration-cycle": {"ddsh:ElaborationCycleShape"},
+    "elaboration-depth-transitive": {"ddsh:TransitiveElaborationDepthShape"},
+}
+
+
+@pytest.mark.parametrize("name", sorted(CHAIN_ALONE))
+def test_chain_rule_fires_on_its_own(name):
+    """Each RBox chain rule catches its fixture without help from the direct-edge shapes."""
+    from rdflib import Literal
+    from dds_lib.graph import DDSH, SH, load_shapes
+    shapes = load_shapes()
+    keep = CHAIN_ALONE[name]
+    for local in ("PremiseOrderShape", "ElaborationDepthShape", "PremiseCycleShape", "TransitivePremiseOrderShape",
+                  "ElaborationCycleShape", "TransitiveElaborationDepthShape"):
+        if "ddsh:" + local not in keep:
+            shapes.add((DDSH[local], SH.deactivated, Literal(True)))
+    r = validate_graph(load_data([FIXTURES / "invalid" / f"{name}.ttl"]), shapes=shapes)
+    assert r.shapes() == keep, r.violations
+
+
+def test_valid_chains_pass(tmp_path):
+    """Two-step basedOn and elaboratedBy chains that keep order and depth conform."""
+    doc = """@prefix dds: <https://example.org/ontology/dds#> .
+@prefix structure: <https://example.org/data/structure/> .
+@prefix semantic: <https://example.org/data/semantic/> .
+@prefix design: <https://example.org/data/design/> .
+@prefix doc: <https://example.org/data/doc/> .
+@prefix c: <https://example.org/data/component/chain/> .
+doc:chain a dds:Document ; dds:usesDesignSystem design:DeliberationSystem ; dds:hasComponent c:ov , c:s .
+c:ov a dds:Component ; dds:hasStructure structure:Paragraph ; dds:hasOrder 1 ;
+    dds:hasSemantic semantic:Claim ; dds:elaboratedBy c:p1 ; dds:hasContent "ov"@ko .
+c:s a dds:Component ; dds:hasStructure structure:Section ; dds:hasOrder 2 ; dds:hasChild c:sh , c:p1 , c:s2 .
+c:sh a dds:Component ; dds:hasStructure structure:Heading ; dds:hasOrder 1 ; dds:hasContent "s"@ko .
+c:p1 a dds:Component ; dds:hasStructure structure:Paragraph ; dds:hasOrder 2 ;
+    dds:hasSemantic semantic:Assumption ; dds:elaboratedBy c:p2 ; dds:hasContent "p1"@ko .
+c:s2 a dds:Component ; dds:hasStructure structure:Section ; dds:hasOrder 3 ; dds:hasChild c:s2h , c:p2 , c:p3 .
+c:s2h a dds:Component ; dds:hasStructure structure:Heading ; dds:hasOrder 1 ; dds:hasContent "s2"@ko .
+c:p2 a dds:Component ; dds:hasStructure structure:Paragraph ; dds:hasOrder 2 ;
+    dds:hasSemantic semantic:Criterion ; dds:basedOn c:p1 ; dds:hasContent "p2"@ko .
+c:p3 a dds:Component ; dds:hasStructure structure:Paragraph ; dds:hasOrder 3 ;
+    dds:hasSemantic semantic:Decision ; dds:basedOn c:p2 ; dds:hasContent "p3"@ko .
+"""
+    f = tmp_path / "chain.ttl"
+    f.write_text(doc, encoding="utf-8")
+    r = validate_graph(load_data([f]))
+    assert r.conforms, r.violations

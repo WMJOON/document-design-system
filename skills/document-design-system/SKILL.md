@@ -170,6 +170,7 @@ Never edit a published Frame. Add `frame:<Name>-v2` with `prov:wasRevisionOf` th
 |---|---|
 | all commands and flags | `python3 scripts/<name>.py --help` (validate, render, parse, export, evaluate, compare, semantic_eval, bench, gen_builder) |
 | classes, relations, namespaces | [references/ontology-design.md](references/ontology-design.md) |
+| property hierarchy, transitive closures (derived only; checks use `basedOn+` / `elaboratedBy+`) | `ontology/rbox.ttl` |
 | every SHACL rule and its fix | [references/validation-rules.md](references/validation-rules.md) |
 | statuses, criteria, assessment records, Frame evolution | [references/evaluation.md](references/evaluation.md) |
 | L0/L1/L2, cache, packets, runtimes, delegation, benchmark | [references/semantic-evaluation.md](references/semantic-evaluation.md) |
